@@ -51,3 +51,13 @@ At the end, report:
 - manual verification steps (UI if relevant)
 - commit message
 - commit hash + PR link, only when publishing was explicitly requested
+
+## Angular
+
+Pour toute tâche concernant l'analyse, le développement,
+la migration ou la revue du code Angular, utiliser le
+skill $angular-developer.
+
+Adapter les recommandations à la version Angular
+installée dans le projet et respecter le périmètre
+de la tâche demandée.
