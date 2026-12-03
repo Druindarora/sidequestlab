@@ -6,6 +6,7 @@ import {
   ViewChild,
   inject,
   ChangeDetectorRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -52,6 +53,7 @@ interface ViewCard {
     MatProgressBarModule,
   ],
   templateUrl: './cards.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './cards.scss',
 })
 export class Cards implements AfterViewInit, OnDestroy, OnInit {

@@ -5,7 +5,7 @@ Monorepo for the public Astro website, private Angular MemoQuiz app, and Spring 
 ## Stack
 
 - Public website: Astro (`apps/public-site`)
-- Private app: Angular 21 + Angular Material (`frontend`)
+- Private app: Angular 22 + Angular Material (`frontend`)
 - API: Spring Boot / Java 21 (`backend`)
 - Database: PostgreSQL + Flyway
 - Local services: Docker Compose (`docker-compose.dev.yml`)

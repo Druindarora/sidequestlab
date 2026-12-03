@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { Router, RouterModule } from '@angular/router';
 
@@ -24,6 +24,7 @@ interface SessionCard {
   selector: 'app-memo-quiz-session',
   standalone: true,
   templateUrl: './memo-quiz-session.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./memo-quiz-session.scss'],
   imports: [
     RouterModule,

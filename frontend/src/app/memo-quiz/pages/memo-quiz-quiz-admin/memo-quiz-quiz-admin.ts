@@ -1,4 +1,12 @@
-import { AfterViewInit, ChangeDetectorRef, Component, OnInit, ViewChild, inject } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  ViewChild,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
@@ -50,6 +58,7 @@ export interface MemoQuiz {
     MatProgressBarModule,
   ],
   templateUrl: './memo-quiz-quiz-admin.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./memo-quiz-quiz-admin.scss'],
 })
 export class MemoQuizQuizAdmin implements AfterViewInit, OnInit {

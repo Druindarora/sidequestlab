@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { take } from 'rxjs/operators';
 import { AuthService } from './core/auth/auth.service';
@@ -14,6 +14,7 @@ export interface Profile {
   standalone: true,
   imports: [RouterOutlet],
   templateUrl: './app.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./app.scss'],
 })
 export class App implements OnInit {
