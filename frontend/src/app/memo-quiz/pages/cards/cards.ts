@@ -1,11 +1,10 @@
 import {
   AfterViewInit,
   Component,
-  OnDestroy,
   OnInit,
   ViewChild,
   inject,
-  ChangeDetectorRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -52,14 +51,12 @@ interface ViewCard {
     MatProgressBarModule,
   ],
   templateUrl: './cards.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './cards.scss',
 })
-export class Cards implements AfterViewInit, OnDestroy, OnInit {
+export class Cards implements AfterViewInit, OnInit {
   private dialog = inject(MatDialog);
   private cardApi = inject(CardControllerApi);
-  private cdr = inject(ChangeDetectorRef);
-  private destroyed = false;
-  private reloadTimerId: ReturnType<typeof setTimeout> | null = null;
 
   displayedColumns: string[] = ['question', 'answer', 'actions'];
   dataSource = new MatTableDataSource<ViewCard>([]);
@@ -76,21 +73,7 @@ export class Cards implements AfterViewInit, OnDestroy, OnInit {
   }
 
   ngOnInit(): void {
-    this.reloadTimerId = setTimeout(() => {
-      if (this.destroyed) {
-        return;
-      }
-      this.reloadCards();
-      this.reloadTimerId = null;
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.destroyed = true;
-    if (this.reloadTimerId) {
-      clearTimeout(this.reloadTimerId);
-      this.reloadTimerId = null;
-    }
+    this.reloadCards();
   }
 
   ngAfterViewInit(): void {
@@ -195,86 +178,18 @@ export class Cards implements AfterViewInit, OnDestroy, OnInit {
 
   private reloadCards(): void {
     this.loading = true;
-    // ensure Angular acknowledges this change when triggered from async callbacks
-    this.cdr.detectChanges();
     this.errorMessage = null;
-    // no status filter so listCards returns all cards (ACTIVE + INACTIVE + ARCHIVED)
     this.cardApi.listCards(undefined, undefined, undefined, 0, 200).subscribe({
-      next: (cards: unknown) => {
-        const handleList = (payload: unknown) => {
-          const cardList = Array.isArray(payload)
-            ? (payload as unknown[])
-            : Array.isArray((payload as { content?: unknown }).content)
-              ? (payload as { content: unknown[] }).content
-              : null;
-
-          if (!cardList) {
-            console.error('[MemoQuiz] listCards unexpected response', payload);
-            this.errorMessage = 'Impossible de charger les cartes.';
-            this.dataSource.data = [];
-            setTimeout(() => {
-              if (this.destroyed) {
-                return;
-              }
-              this.loading = false;
-            });
-            return;
-          }
-
-          const mapped = cardList
-            .filter(
-              (card: unknown): card is CardDto & { id: number } =>
-                typeof (card as { id?: unknown }).id === 'number',
-            )
-            .map((card: CardDto & { id: number }) => ({
-              id: card.id,
-              question: card.front ?? '',
-              answer: card.back ?? '',
-            }));
-
-          // Update the table data on the next tick to avoid ExpressionChangedAfterItHasBeenCheckedError
-          setTimeout(() => {
-            if (this.destroyed) {
-              return;
-            }
-            this.dataSource.data = mapped;
-            this.loading = false;
-            this.cdr.detectChanges();
-          });
-        };
-
-        // Some responses can come as a Blob (responseType 'blob') with application/json
-        if (cards instanceof Blob) {
-          cards
-            .text()
-            .then((txt) => {
-              try {
-                const parsed = JSON.parse(txt);
-                handleList(parsed);
-              } catch (err) {
-                console.error('[MemoQuiz] failed to parse blob response', err);
-                this.errorMessage = 'Impossible de charger les cartes.';
-                this.loading = false;
-              }
-            })
-            .catch((err) => {
-              console.error('[MemoQuiz] failed to read blob response', err);
-              this.errorMessage = 'Impossible de charger les cartes.';
-              this.loading = false;
-            });
-        } else {
-          handleList(cards);
-        }
+      next: (cards: CardDto[]) => {
+        this.dataSource.data = cards
+          .filter((card): card is CardDto & { id: number } => typeof card.id === 'number')
+          .map((card) => ({ id: card.id, question: card.front ?? '', answer: card.back ?? '' }));
+        this.loading = false;
       },
-      error: (error) => {
-        console.error('[MemoQuiz] listCards failed', error);
-        setTimeout(() => {
-          if (this.destroyed) {
-            return;
-          }
-          this.errorMessage = 'Impossible de charger les cartes.';
-          this.loading = false;
-        });
+      error: () => {
+        this.dataSource.data = [];
+        this.errorMessage = 'Impossible de charger les cartes.';
+        this.loading = false;
       },
     });
   }

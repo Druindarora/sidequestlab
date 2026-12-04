@@ -8,7 +8,7 @@
 ## Architecture
 
 - Public website: Astro (`apps/public-site/`), deployed at `https://www.imaginecodebuild.dev`.
-- Private app: Angular 21 standalone app (`frontend/`), Angular Material UI, generated OpenAPI TypeScript client (`frontend/src/app/api/**`), deployed at `https://app.imaginecodebuild.dev`.
+- Private app: Angular 22 standalone app (`frontend/`), Angular Material UI, generated OpenAPI TypeScript client (`frontend/src/app/api/**`), deployed at `https://app.imaginecodebuild.dev`.
 - API: Spring Boot / Java 21 (`backend/`), REST controllers, Spring Security session auth with CSRF, Springdoc Swagger/OpenAPI, deployed at `https://api.imaginecodebuild.dev`.
 - Data: PostgreSQL with Flyway migrations under `backend/src/main/resources/db/migration`.
 

@@ -1,4 +1,4 @@
-import { Component, effect, inject } from '@angular/core';
+import { Component, effect, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -15,6 +15,7 @@ import {
   standalone: true,
   imports: [RouterLink, RouterLinkActive, MatToolbarModule, MatButtonModule, MatDialogModule],
   templateUrl: './private-header.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./private-header.scss'],
 })
 export class PrivateHeader {

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -41,6 +41,7 @@ interface ImportedCard {
     MatProgressBarModule,
   ],
   templateUrl: './memo-quiz-json-import-dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './memo-quiz-json-import-dialog.scss',
 })
 export class MemoQuizJsonImportDialog {

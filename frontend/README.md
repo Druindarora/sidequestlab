@@ -1,6 +1,8 @@
-# Frontend (Angular 21)
+# Frontend (Angular 22)
 
 ## Install and run
+
+Use the Node.js version specified in `.nvmrc` (for example, run `nvm use` if you use nvm).
 
 ```bash
 cd frontend

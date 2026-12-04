@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
@@ -35,6 +35,7 @@ interface LeitnerBoxSummary {
   standalone: true,
   imports: [CommonModule, MatCardModule, MatButtonModule, MatChipsModule, MatDividerModule],
   templateUrl: './memo-quiz-home.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './memo-quiz-home.scss',
 })
 export class MemoQuizHome implements OnInit {
