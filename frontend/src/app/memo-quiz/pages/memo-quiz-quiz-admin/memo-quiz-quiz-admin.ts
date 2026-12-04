@@ -1,4 +1,13 @@
-import { AfterViewInit, ChangeDetectorRef, Component, OnInit, ViewChild, inject } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  OnInit,
+  ViewChild,
+  inject,
+  ChangeDetectionStrategy,
+  computed,
+  signal,
+} from '@angular/core';
 
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
@@ -15,7 +24,7 @@ import { MatTableDataSource } from '@angular/material/table';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { forkJoin } from 'rxjs';
 
-import { CardControllerApi, CardDto, QuizControllerApi, SessionCardDto } from '../../../api';
+import { CardControllerApi, CardDto, QuizControllerApi } from '../../../api';
 
 export type CardStatus = 'inactive' | 'active' | 'archived';
 
@@ -50,19 +59,19 @@ export interface MemoQuiz {
     MatProgressBarModule,
   ],
   templateUrl: './memo-quiz-quiz-admin.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./memo-quiz-quiz-admin.scss'],
 })
 export class MemoQuizQuizAdmin implements AfterViewInit, OnInit {
   private cardApi = inject(CardControllerApi);
   private quizApi = inject(QuizControllerApi);
-  private cdr = inject(ChangeDetectorRef);
 
   quiz: MemoQuiz = { id: 1, name: 'Tech (V1)' };
 
   // master list
-  cards: MemoCard[] = [];
+  cards = signal<MemoCard[]>([]);
 
-  dataSource = new MatTableDataSource<MemoCard>(this.cards);
+  dataSource = new MatTableDataSource<MemoCard>([]);
   displayedColumns = ['question', 'answer', 'status', 'box', 'actions'];
 
   filterText = '';
@@ -90,7 +99,7 @@ export class MemoQuizQuizAdmin implements AfterViewInit, OnInit {
       }
     };
     // initialize with full data
-    this.dataSource.data = this.cards;
+    this.dataSource.data = this.cards();
   }
 
   ngOnInit(): void {
@@ -132,7 +141,6 @@ export class MemoQuizQuizAdmin implements AfterViewInit, OnInit {
 
   reloadQuizAdminData(): void {
     this.loading = true;
-    this.cdr.detectChanges();
     this.errorMessage = null;
 
     forkJoin({
@@ -140,69 +148,53 @@ export class MemoQuizQuizAdmin implements AfterViewInit, OnInit {
       members: this.quizApi.listDefaultQuizCards(),
     }).subscribe({
       next: (response) => {
-        Promise.all([
-          this.parseListResponse<CardDto>(response.cards, 'listCards'),
-          this.parseListResponse<SessionCardDto>(response.members, 'listDefaultQuizCards'),
-        ])
-          .then(([cardList, sessionCards]) => {
-            if (!cardList || !sessionCards) {
-              this.handleLoadFailure();
-              return;
+        const cardList = response.cards;
+        const sessionCards = response.members;
+        const membership = new Map<number, number>();
+        sessionCards.forEach((sessionCard) => {
+          if (typeof sessionCard.cardId === 'number') {
+            membership.set(sessionCard.cardId, sessionCard.box);
+          }
+        });
+
+        const mapped = cardList
+          .filter(
+            (card: CardDto): card is CardDto & { id: number } =>
+              typeof card.id === 'number',
+          )
+          .map((card) => {
+            if (card.status === 'ARCHIVED') {
+              return {
+                id: card.id,
+                question: card.front ?? '',
+                answer: card.back ?? '',
+                status: 'archived' as const,
+              };
             }
 
-            const membership = new Map<number, number>();
-            sessionCards.forEach((sessionCard) => {
-              if (typeof sessionCard.cardId === 'number') {
-                membership.set(sessionCard.cardId, sessionCard.box);
-              }
-            });
+            const membershipBox = membership.get(card.id);
+            if (membershipBox !== undefined) {
+              return {
+                id: card.id,
+                question: card.front ?? '',
+                answer: card.back ?? '',
+                status: 'active' as const,
+                box: membershipBox,
+              };
+            }
 
-            const mapped = cardList
-              .filter(
-                (card: CardDto): card is CardDto & { id: number } =>
-                  typeof card.id === 'number',
-              )
-              .map((card) => {
-                if (card.status === 'ARCHIVED') {
-                  return {
-                    id: card.id,
-                    question: card.front ?? '',
-                    answer: card.back ?? '',
-                    status: 'archived' as const,
-                  };
-                }
-
-                const membershipBox = membership.get(card.id);
-                if (membershipBox !== undefined) {
-                  return {
-                    id: card.id,
-                    question: card.front ?? '',
-                    answer: card.back ?? '',
-                    status: 'active' as const,
-                    box: membershipBox,
-                  };
-                }
-
-                return {
-                  id: card.id,
-                  question: card.front ?? '',
-                  answer: card.back ?? '',
-                  status: 'inactive' as const,
-                };
-              });
-
-            setTimeout(() => {
-              this.cards = mapped;
-              this.dataSource.data = mapped;
-              this.applyCompositeFilter();
-              this.loading = false;
-              this.cdr.detectChanges();
-            });
-          })
-          .catch((error) => {
-            console.error('[MemoQuiz] failed to parse quiz admin payloads', error);
-            this.handleLoadFailure();
+            return {
+              id: card.id,
+              question: card.front ?? '',
+              answer: card.back ?? '',
+              status: 'inactive' as const,
+            };
           });
+
+        this.cards.set(mapped);
+        this.dataSource.data = mapped;
+        this.applyCompositeFilter();
+        this.loading = false;
       },
       error: (error) => {
         console.error('[MemoQuiz] reload quiz admin failed', error);
@@ -218,63 +210,23 @@ export class MemoQuizQuizAdmin implements AfterViewInit, OnInit {
     if (this.dataSource.paginator) this.dataSource.paginator.firstPage();
   }
 
-  get inactiveCount(): number {
-    return this.cards.filter((c) => c.status === 'inactive').length;
-  }
-
-  get archivedCount(): number {
-    return this.cards.filter((c) => c.status === 'archived').length;
-  }
-
-  boxCount(boxNum: number): number {
-    return this.cards.filter((c) => c.status === 'active' && c.box === boxNum).length;
-  }
+  readonly statistics = computed(() => {
+    const counts = { inactive: 0, archived: 0, boxes: Array<number>(8).fill(0) };
+    for (const card of this.cards()) {
+      if (card.status === 'inactive') counts.inactive++;
+      if (card.status === 'archived') counts.archived++;
+      if (card.status === 'active' && card.box !== undefined && card.box >= 1 && card.box <= 7) {
+        counts.boxes[card.box]++;
+      }
+    }
+    return counts;
+  });
 
   private handleLoadFailure(): void {
     this.errorMessage = 'Impossible de charger les cartes.';
-    this.cards = [];
+    this.cards.set([]);
     this.dataSource.data = [];
     this.loading = false;
   }
 
-  private async parseListResponse<T>(payload: unknown, label: string): Promise<T[] | null> {
-    const resolved = await this.resolvePayload(payload, label);
-    if (!resolved) {
-      return null;
-    }
-
-    const list = this.extractList(resolved);
-    if (!list) {
-      console.error(`[MemoQuiz] ${label} unexpected response`, resolved);
-      return null;
-    }
-
-    return list as T[];
-  }
-
-  private async resolvePayload(payload: unknown, label: string): Promise<unknown | null> {
-    if (!(payload instanceof Blob)) {
-      return payload;
-    }
-
-    try {
-      const text = await payload.text();
-      return JSON.parse(text);
-    } catch (error) {
-      console.error(`[MemoQuiz] failed to parse ${label} blob response`, error);
-      return null;
-    }
-  }
-
-  private extractList(payload: unknown): unknown[] | null {
-    if (Array.isArray(payload)) {
-      return payload;
-    }
-
-    if (payload && Array.isArray((payload as { content?: unknown }).content)) {
-      return (payload as { content: unknown[] }).content;
-    }
-
-    return null;
-  }
 }

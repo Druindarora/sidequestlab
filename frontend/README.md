@@ -1,4 +1,4 @@
-# Frontend (Angular 21)
+# Frontend (Angular 22)
 
 ## Install and run
 

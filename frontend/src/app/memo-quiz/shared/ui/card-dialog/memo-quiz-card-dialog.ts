@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -32,6 +32,7 @@ export interface CardDialogResult {
     MatIconModule,
   ],
   templateUrl: './memo-quiz-card-dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./memo-quiz-card-dialog.scss'],
 })
 export class MemoQuizCardDialog {

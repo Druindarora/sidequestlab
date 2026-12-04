@@ -3,7 +3,7 @@ import {
   provideBrowserGlobalErrorListeners,
   provideZoneChangeDetection,
 } from '@angular/core';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { provideApi } from './api';
 import { environment } from '../environments/environment';
@@ -28,9 +28,7 @@ export const appConfig: ApplicationConfig = {
         scrollPositionRestoration: 'enabled',
       }),
     ),
-    provideHttpClient(
-      withInterceptors([backendAuthInterceptor]),
-    ),
+    provideHttpClient(withXhr(), withInterceptors([backendAuthInterceptor])),
     provideApi({
       basePath,
       withCredentials: true,
