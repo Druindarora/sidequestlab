@@ -9,6 +9,7 @@ import dev.sidequestlab.backend.memoquiz.api.enums.CardStatus;
 import dev.sidequestlab.backend.memoquiz.service.CardService;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.validation.annotation.Validated;
 
@@ -29,7 +30,7 @@ public class CardController {
         this.cardService = cardService;
     }
 
-    @GetMapping("/cards")
+    @GetMapping(value = "/cards", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<CardDto>> listCards(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) CardStatus status,

@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
 import { MemoQuizSession } from './memo-quiz-session';
@@ -65,4 +65,25 @@ describe('MemoQuizSession', () => {
     expect(payload.answer).toContain('__mq_incorrect__');
     expect(payload.answer).not.toBe('Bonne reponse');
   });
+  it('allows retrying completion after a failure', () => {
+    sessionApiMock.completeSession.mockReturnValueOnce(throwError(() => new Error('network')));
+    component.phase = 'ANSWER';
+    component.markAnswer(true);
+    expect(component.completionFailed).toBe(true);
+    expect(component.loadingAnswer).toBe(false);
+    component.retryCompleteSession();
+    expect(component.phase).toBe('DONE');
+    expect(sessionApiMock.completeSession).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a failed answer without advancing', () => {
+    sessionApiMock.answer.mockReturnValueOnce(throwError(() => new Error('network')));
+    component.phase = 'ANSWER';
+    component.markAnswer(true);
+    expect(component.errorMessage).toBe('Impossible d’enregistrer la réponse.');
+    expect(component.index).toBe(0);
+    expect(component.loadingAnswer).toBe(false);
+    expect(sessionApiMock.completeSession).not.toHaveBeenCalled();
+  });
+
 });

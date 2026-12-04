@@ -7,6 +7,7 @@ import dev.sidequestlab.backend.memoquiz.service.QuizService;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,7 +38,7 @@ public class QuizController {
         return ResponseEntity.ok(quizService.overview());
     }
 
-    @GetMapping("/quizzes/default/cards")
+    @GetMapping(value = "/quizzes/default/cards", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<SessionCardDto>> listDefaultQuizCards() {
         return ResponseEntity.ok(quizService.listDefaultQuizCards());
     }
